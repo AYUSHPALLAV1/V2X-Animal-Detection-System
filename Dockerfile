@@ -5,7 +5,8 @@ FROM python:3.10-slim
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     V2X_VIDEO_SOURCE="data/sample_videos/1488-360.mp4" \
-    V2X_MODEL_PATH="models/best.pt"
+    V2X_MODEL_PATH="models/best.pt" \
+    PORT=7860
 
 # Set working directory
 WORKDIR /app
@@ -28,8 +29,8 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy the rest of the application
 COPY . .
 
-# Expose port (FastAPI/Uvicorn default)
-EXPOSE 8000
+# Expose port — HuggingFace Spaces requires 7860
+EXPOSE 7860
 
-# Start command — PORT env var is injected by Render at runtime
-CMD ["sh", "-c", "python run.py --host 0.0.0.0 --port ${PORT:-8000} --source ${V2X_VIDEO_SOURCE:-data/sample_videos/1488-360.mp4}"]
+# Start command — PORT defaults to 7860 (HF Spaces); override with env var if needed
+CMD ["sh", "-c", "python run.py --host 0.0.0.0 --port ${PORT:-7860} --source ${V2X_VIDEO_SOURCE:-data/sample_videos/1488-360.mp4}"]
