@@ -1,0 +1,25 @@
+# Version control
+.git
+.gitattributes
+
+# Python virtual env (never copy into Docker)
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Local development files
+*.log
+*.db-shm
+*.db-wal
+
+# Large training artifacts (not needed for inference)
+colab_training/
+data/datasets/
+
+# IDE files
+.idea/
+.vscode/
+*.code-workspace

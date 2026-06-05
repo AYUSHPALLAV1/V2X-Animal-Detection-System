@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: v2x-animal-detection
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter          # Minimum plan — 512 MB RAM is NOT enough; use starter (2 GB+)
+    healthCheckPath: /api/system/status
+    envVars:
+      - key: V2X_VIDEO_SOURCE
+        value: data/sample_videos/1488-360.mp4
+      - key: V2X_MODEL_PATH
+        value: models/best.pt
+      - key: PORT
+        value: 8000
+      - key: PYTHONUNBUFFERED
+        value: "1"
