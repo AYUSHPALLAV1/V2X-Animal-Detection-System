@@ -1,0 +1,25 @@
+name: Container and detector
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          docker build -t v2x-check .
+          docker run -d --name v2x-check -p 127.0.0.1:7860:7860 v2x-check
+          trap 'docker logs v2x-check; docker stop v2x-check' EXIT
+          curl --retry 10 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:7860/api/system/status
+          curl -fsS http://127.0.0.1:7860/ > /dev/null
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ultralytics
+          curl -fLsS --retry 3 https://raw.githubusercontent.com/pytorch/hub/master/images/dog.jpg -o /tmp/dog.jpg
+          python check_detector.py /tmp/dog.jpg
