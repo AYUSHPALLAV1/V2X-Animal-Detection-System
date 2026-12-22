@@ -2,7 +2,7 @@
 V2X Animal Detection — Single-Command Entry Point.
 
 Usage:
-    python run.py                           # Default: webcam + auto-detect model
+    python run.py                           # Default: dashboard only
     python run.py --source 0                # Webcam
     python run.py --source video.mp4        # Video file
     python run.py --source rtsp://...       # RTSP stream
@@ -26,7 +26,7 @@ def main():
         description="V2X Animal Detection System — Forest Ghat Highway Monitoring"
     )
     parser.add_argument(
-        "--source", type=str, default="0",
+        "--source", type=str, default="",
         help="Video source: '0' for webcam, file path, or rtsp:// URL"
     )
     parser.add_argument(
@@ -38,8 +38,8 @@ def main():
         help="Server port (default: 8000)"
     )
     parser.add_argument(
-        "--host", type=str, default="0.0.0.0",
-        help="Server host (default: 0.0.0.0)"
+        "--host", type=str, default="127.0.0.1",
+        help="Server host (default: 127.0.0.1)"
     )
     parser.add_argument(
         "--reload", action="store_true",
