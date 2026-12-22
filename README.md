@@ -25,51 +25,24 @@ Camera/Video → YOLOv8 Inference → Temporal Filter → Alert Generator
                                               └──── SQLite Database ────→ Analytics & Reporting
 ```
 
-## 🚀 Quick Start
+## Run the dashboard locally
 
-### 1. Install Dependencies
-```bash
-pip install -r requirements.txt
+Use Python 3.12 and a clean checkout. In PowerShell run
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-dashboard.txt
+.\.venv\Scripts\python -m unittest test_dashboard
+.\.venv\Scripts\python run.py
 ```
 
-### 2. Run the System
-```bash
-# Default (webcam + pretrained model)
-python run.py
+Open http://127.0.0.1:8000/ for the dashboard, /analytics for the charts and /api/system/status for the service state. A fresh database starts with six zones and no real detections. The default does not activate a camera. Do not expose the development API publicly.
 
-# With video file
-python run.py --source data/sample_videos/wildlife.mp4
+## Video inference
 
-# With RTSP stream
-python run.py --source rtsp://camera-ip:554/stream
+Install requirements.txt in a separate environment for full inference. Provide a trusted YOLO checkpoint and a permitted local video. Run `python run.py --source sample.mp4 --model models/best.pt`. Use `--source 0` only when you intend to enable the webcam. If weights are missing the application may try to fetch a pretrained model. Use local files to avoid disclosing stream credentials.
 
-# Custom port
-python run.py --port 9000
-```
-
-### 3. Open Dashboard
-Navigate to **http://localhost:8000** in your browser.
-
----
-
-## 🧠 Model Training (Google Colab)
-
-1. Open `colab_training/train_v2x_model.py` in Google Colab
-2. Set runtime to **T4 GPU**
-3. Run cells sequentially (uploads kaggle.json, downloads datasets, trains 3 phases)
-4. Download `best.pt` from Google Drive → place in `models/best.pt`
-
-### Training Phases
-| Phase | Epochs | LR | Strategy |
-|-------|--------|-----|----------|
-| 1 — Head Only | 20 | 0.01 | Backbone frozen, warm up detection head |
-| 2 — Full Fine-tune | 80 | 0.001 | All layers trainable, standard augmentation |
-| 3 — Polish | 50 | 0.0001 | Heavy augmentation (mosaic, mixup, copy-paste) |
-
-### 9 Target Animal Classes
-🐘 Elephant · 🐅 Tiger/Leopard · 🐃 Gaur · 🦌 Deer · 🐗 Wild Boar · 🐻 Sloth Bear · 🐒 Monkey · 🦚 Peacock · 🐍 Reptile
-
----
+The offline checks cover dashboard routes and invalid source handling. No measured field performance, class recall or alert latency is claimed. Training assets and recordings are not bundled.
 
 ## 📁 Project Structure
 
@@ -102,8 +75,8 @@ ghat/
 │   ├── analytics.html         # Analytics page
 │   ├── css/styles.css         # Dark theme + glassmorphism
 │   └── js/                    # Modular JavaScript
-├── colab_training/             # Google Colab files
-│   ├── train_v2x_model.py     # Full training script
+
+
 │   └── data.yaml              # Dataset config
 ├── models/                     # Trained weights
 │   └── best.pt                # Place your fine-tuned model here
