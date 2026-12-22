@@ -132,27 +132,12 @@ PORT = 8000
 # Used when running with the pretrained model before fine-tuning
 # ──────────────────────────────────────────────
 COCO_TO_V2X = {
-    0: None,  # person
-    14: "bird",      # bird → map to peacock for demo
-    15: "cat",       # cat → map to tiger_leopard for demo
-    16: "dog",       # dog → skip
-    17: "horse",     # horse → map to deer for demo
-    18: "sheep",     # sheep → skip
-    19: "cow",       # cow → map to gaur for demo
-    20: "elephant",  # elephant → elephant
-    21: "bear",      # bear → sloth_bear
-    22: "zebra",     # zebra → skip
-    23: "giraffe",   # giraffe → skip
+    14: "bird", 15: "cat", 16: "dog", 17: "horse", 18: "sheep",
+    19: "cow", 20: "elephant", 21: "bear", 22: "zebra", 23: "giraffe",
 }
 
-COCO_DEMO_MAPPING = {
-    "bird": "peacock",
-    "cat": "tiger_leopard",
-    "horse": "deer",
-    "cow": "gaur",
-    "elephant": "elephant",
-    "bear": "sloth_bear",
-}
+# Never promote generic COCO observations to a more specific wildlife species.
+COCO_DEMO_MAPPING = {name: name for name in COCO_TO_V2X.values()}
 
 # ──────────────────────────────────────────────
 # Pre-seeded RSU Zones (Major Ghat Corridors)
