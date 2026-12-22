@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="V2X Communication for Driver Alerts — Real-Time Animal Detection on Forest Ghat Highways">
+    <title>V2X Animal Detection — Driver Alert Dashboard</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <!-- ═══ CRITICAL ALERT OVERLAY ═══ -->
+    <div id="criticalOverlay" class="critical-overlay hidden">
+        <div class="critical-modal">
+            <div class="icon">⚠️</div>
+            <h2 id="criticalTitle">DANGER — ANIMAL DETECTED</h2>
+            <p id="criticalMessage">Large animal detected on the road ahead.</p>
+            <div class="distance" id="criticalDistance">~45m</div>
+            <button class="btn btn-danger" onclick="dismissCritical()" style="font-size:1rem;padding:12px 32px;">
+                ✓ ACKNOWLEDGED
+            </button>
+        </div>
+    </div>
+
+    <!-- ═══ HEADER ═══ -->
+    <header class="header">
+        <div class="header-left">
+            <div class="header-logo">V2</div>
+            <div class="header-title">
+                <h1>V2X Animal Detection System</h1>
+                <span>Forest Ghat Highway Monitoring</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <nav class="nav-links">
+                <a href="/" class="active" id="nav-dashboard">Dashboard</a>
+                <a href="/analytics" id="nav-analytics">Analytics</a>
+            </nav>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Disconnected</span>
+            </div>
+            <div class="header-clock" id="headerClock">--:--:--</div>
+        </div>
+    </header>
+
+    <!-- ═══ STATS BAR ═══ -->
+    <div class="stats-bar" style="padding: 16px 24px 0;">
+        <div class="stat-card">
+            <span class="stat-label">Detections Today</span>
+            <span class="stat-value" id="statDetectionsToday">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Active Alerts</span>
+            <span class="stat-value critical" id="statActiveAlerts">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Critical</span>
+            <span class="stat-value critical" id="statCritical">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">High</span>
+            <span class="stat-value high" id="statHigh">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Active Zones</span>
+            <span class="stat-value" id="statActiveZones">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Top Species</span>
+            <span class="stat-value" id="statTopSpecies" style="font-size:0.95rem;">—</span>
+        </div>
+    </div>
+
+    <!-- ═══ MAIN GRID ═══ -->
+    <div class="main-grid">
+        <!-- Video Panel -->
+        <div class="video-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2><span class="icon">📹</span> Live Feed</h2>
+                    <span class="badge badge-live" id="liveBadge">● LIVE</span>
+                </div>
+                <div class="card-body" style="padding:10px;">
+                    <div class="video-container" id="videoContainer">
+                        <img id="videoFeed" src="/api/video/feed" alt="Live video feed"
+                             onerror="this.style.display='none'; document.getElementById('videoPlaceholder').style.display='flex';">
+                        <div id="videoPlaceholder" class="empty-state" style="display:none; position:absolute; top:0; left:0; right:0; bottom:0; background:#0a0e1a;">
+                            <span class="icon">📷</span>
+                            <p>No video source active</p>
+                            <p style="font-size:0.75rem;">Select a source below to start detection</p>
+                        </div>
+                        <div class="video-overlay">
+                            <span class="video-badge recording" id="recBadge">● REC</span>
+                            <span class="video-badge fps" id="fpsBadge">0 FPS</span>
+                        </div>
+                    </div>
+                    <div class="source-selector">
+                        <select id="sourceSelect">
+                            <option value="0">🎥 Webcam</option>
+                            <option value="custom">📂 Custom Path / RTSP</option>
+                        </select>
+                        <input type="text" id="customSource" placeholder="Video path or rtsp:// URL" style="display:none;">
+                        <button class="btn btn-primary" onclick="changeSource()">▶ Start</button>
+                        <button class="btn btn-secondary" onclick="stopSource()">⏹ Stop</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Species Chart + Map (below video) -->
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--gap); margin-top:var(--gap);">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><span class="icon">🍩</span> Species Breakdown</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="speciesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2><span class="icon">🗺️</span> Monitoring Zones</h2>
+                    </div>
+                    <div class="card-body" style="padding:0;">
+                        <div class="map-container">
+                            <div id="zone-map"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Panel -->
+        <div class="alert-panel">
+            <div class="card" style="display:flex; flex-direction:column; height:100%;">
+                <div class="card-header">
+                    <h2><span class="icon">🚨</span> Live Alerts</h2>
+                    <span class="badge badge-live" id="alertCountBadge">0</span>
+                </div>
+                <div class="alert-list" id="alertList">
+                    <div class="empty-state" id="noAlerts">
+                        <span class="icon">🛡️</span>
+                        <p>No active alerts</p>
+                        <p style="font-size:0.75rem;">Alerts will appear here when animals are detected</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detection History -->
+            <div class="card" style="margin-top:var(--gap);">
+                <div class="card-header">
+                    <h2><span class="icon">📋</span> Recent Detections</h2>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <div class="table-container">
+                        <table class="detection-table" id="detectionTable">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Animal</th>
+                                    <th>Confidence</th>
+                                    <th>Risk</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detectionTableBody">
+                                <tr>
+                                    <td colspan="4" style="text-align:center; padding:20px; color:var(--text-tertiary);">
+                                        No detections yet
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ SCRIPTS ═══ -->
+    <script src="/static/js/websocket.js"></script>
+    <script src="/static/js/alerts.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+    <script src="/static/js/map.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

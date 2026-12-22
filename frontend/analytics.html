@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="V2X Animal Detection — Advanced Analytics & Reporting">
+    <title>V2X Animal Detection — Analytics</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- ═══ HEADER ═══ -->
+    <header class="header">
+        <div class="header-left">
+            <div class="header-logo">V2</div>
+            <div class="header-title">
+                <h1>V2X Animal Detection System</h1>
+                <span>Analytics & Reporting</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <nav class="nav-links">
+                <a href="/" id="nav-dashboard">Dashboard</a>
+                <a href="/analytics" class="active" id="nav-analytics">Analytics</a>
+            </nav>
+            <div class="header-clock" id="headerClock">--:--:--</div>
+        </div>
+    </header>
+
+    <!-- ═══ STATS BAR ═══ -->
+    <div class="stats-bar" style="padding: 16px 24px 0;">
+        <div class="stat-card">
+            <span class="stat-label">Total Detections</span>
+            <span class="stat-value" id="totalDetections">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Total Alerts</span>
+            <span class="stat-value" id="totalAlerts">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Critical Alerts</span>
+            <span class="stat-value critical" id="totalCritical">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Peak Hour</span>
+            <span class="stat-value" id="peakHour" style="font-size:1rem;">—</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Night Detections</span>
+            <span class="stat-value" id="nightDetections">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Dawn/Dusk</span>
+            <span class="stat-value" id="dawnDuskDetections">0</span>
+        </div>
+    </div>
+
+    <!-- ═══ ANALYTICS GRID ═══ -->
+    <div class="analytics-grid">
+        <!-- Timeline Chart -->
+        <div class="card full-width">
+            <div class="card-header">
+                <h2><span class="icon">📈</span> Detection Timeline</h2>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn btn-secondary" onclick="loadTimeline(1)" style="font-size:0.7rem;">24h</button>
+                    <button class="btn btn-secondary" onclick="loadTimeline(7)" style="font-size:0.7rem;">7d</button>
+                    <button class="btn btn-primary" onclick="loadTimeline(30)" style="font-size:0.7rem;">30d</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height:250px;">
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Species Breakdown -->
+        <div class="card">
+            <div class="card-header">
+                <h2><span class="icon">🍩</span> Species Distribution</h2>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height:280px;">
+                    <canvas id="speciesPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Distribution -->
+        <div class="card">
+            <div class="card-header">
+                <h2><span class="icon">⚡</span> Risk Level Distribution</h2>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height:280px;">
+                    <canvas id="riskChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Peak Hours -->
+        <div class="card">
+            <div class="card-header">
+                <h2><span class="icon">🕐</span> Peak Detection Hours</h2>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height:280px;">
+                    <canvas id="peakHoursChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone Comparison -->
+        <div class="card">
+            <div class="card-header">
+                <h2><span class="icon">📊</span> Zone Comparison</h2>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height:280px;">
+                    <canvas id="zoneChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── Clock ──
+        function updateClock() {
+            const el = document.getElementById('headerClock');
+            if (el) el.textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // ── Chart Defaults ──
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = 'Inter';
+        Chart.defaults.plugins.legend.labels.usePointStyle = true;
+
+        const chartBg = 'rgba(15, 23, 42, 0.0)';
+        const gridColor = 'rgba(148, 163, 184, 0.08)';
+
+        // ── Timeline Chart ──
+        let timelineChart = null;
+        async function loadTimeline(days = 7) {
+            try {
+                const res = await fetch(`/api/analytics/timeline?days=${days}&granularity=${days <= 1 ? 'hourly' : 'daily'}`);
+                const data = await res.json();
+
+                const labels = data.map(d => d.date || d.datetime?.split(' ')[0] || '');
+                const counts = data.map(d => d.count);
+
+                if (timelineChart) timelineChart.destroy();
+                timelineChart = new Chart(document.getElementById('timelineChart'), {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Detections',
+                            data: counts,
+                            borderColor: '#00d4ff',
+                            backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: days <= 7 ? 4 : 2,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: '#00d4ff',
+                            borderWidth: 2,
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { color: gridColor }, ticks: { maxTicksLimit: 12, font: { size: 10 } } },
+                            y: { grid: { color: gridColor }, beginAtZero: true }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(15,23,42,0.9)', borderColor: 'rgba(0,212,255,0.2)',
+                                borderWidth: 1, cornerRadius: 8
+                            }
+                        }
+                    }
+                });
+            } catch (e) { console.warn('Timeline error:', e); }
+        }
+
+        // ── Species Pie ──
+        async function loadSpecies() {
+            try {
+                const res = await fetch('/api/analytics/species?hours=720');
+                const data = await res.json();
+                const colors = ['#00d4ff','#8b5cf6','#10b981','#ff9100','#ff1744','#ffd600','#06b6d4','#f472b6','#69f0ae'];
+
+                new Chart(document.getElementById('speciesPieChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.map(d => d.species),
+                        datasets: [{ data: data.map(d => d.count), backgroundColor: colors, borderWidth: 0, hoverOffset: 8 }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false, cutout: '60%',
+                        plugins: { legend: { position: 'right', labels: { font: { size: 11 }, padding: 8 } } }
+                    }
+                });
+            } catch (e) { console.warn('Species error:', e); }
+        }
+
+        // ── Risk Distribution ──
+        async function loadRisk() {
+            try {
+                const res = await fetch('/api/analytics/risk?hours=720');
+                const data = await res.json();
+                const riskColors = { CRITICAL: '#ff1744', HIGH: '#ff9100', MEDIUM: '#ffd600', LOW: '#69f0ae' };
+
+                new Chart(document.getElementById('riskChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(d => d.risk_level),
+                        datasets: [{
+                            label: 'Alerts',
+                            data: data.map(d => d.count),
+                            backgroundColor: data.map(d => riskColors[d.risk_level] || '#666'),
+                            borderRadius: 6, borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                        scales: { x: { grid: { color: gridColor }, beginAtZero: true }, y: { grid: { display: false } } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            } catch (e) { console.warn('Risk error:', e); }
+        }
+
+        // ── Peak Hours ──
+        async function loadPeakHours() {
+            try {
+                const res = await fetch('/api/analytics/peak-hours?days=30');
+                const data = await res.json();
+
+                document.getElementById('peakHour').textContent = `${data.peak_hour}:00`;
+                document.getElementById('nightDetections').textContent = data.night_total;
+                document.getElementById('dawnDuskDetections').textContent = data.dawn_dusk_total;
+
+                const hours = data.hours.map(h => h.hour);
+                const counts = data.hours.map(h => h.count);
+                const barColors = hours.map(h => {
+                    if (h >= 5 && h < 8 || h >= 17 && h < 20) return '#ff9100'; // dawn/dusk
+                    if (h >= 20 || h < 5) return '#8b5cf6';  // night
+                    return '#00d4ff'; // day
+                });
+
+                new Chart(document.getElementById('peakHoursChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: hours.map(h => `${h}:00`),
+                        datasets: [{
+                            label: 'Detections', data: counts,
+                            backgroundColor: barColors, borderRadius: 4, borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 12 } },
+                            y: { grid: { color: gridColor }, beginAtZero: true }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            } catch (e) { console.warn('Peak hours error:', e); }
+        }
+
+        // ── Zone Comparison ──
+        async function loadZones() {
+            try {
+                const res = await fetch('/api/analytics/zone-comparison');
+                const data = await res.json();
+
+                new Chart(document.getElementById('zoneChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(d => d.zone_name.split(' ')[0]),
+                        datasets: [
+                            {
+                                label: 'Total', data: data.map(d => d.total_detections),
+                                backgroundColor: '#00d4ff', borderRadius: 4,
+                            },
+                            {
+                                label: 'Critical', data: data.map(d => d.critical_alerts),
+                                backgroundColor: '#ff1744', borderRadius: 4,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                            y: { grid: { color: gridColor }, beginAtZero: true }
+                        },
+                        plugins: { legend: { labels: { font: { size: 10 } } } }
+                    }
+                });
+            } catch (e) { console.warn('Zone error:', e); }
+        }
+
+        // ── Summary Stats ──
+        async function loadSummary() {
+            try {
+                const res = await fetch('/api/analytics/summary');
+                const d = await res.json();
+                document.getElementById('totalDetections').textContent = d.total_detections;
+                document.getElementById('totalAlerts').textContent = d.total_alerts;
+                document.getElementById('totalCritical').textContent = d.critical_alerts;
+            } catch (e) { console.warn('Summary error:', e); }
+        }
+
+        // ── Init ──
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSummary();
+            loadTimeline(7);
+            loadSpecies();
+            loadRisk();
+            loadPeakHours();
+            loadZones();
+        });
+    </script>
+</body>
+</html>
