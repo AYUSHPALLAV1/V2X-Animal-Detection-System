@@ -111,3 +111,20 @@ ghat/
 
 ## 📜 License
 MIT
+
+## Docker deployment
+
+Build from the root and start the dashboard on loopback. The container runs as a non-root user. No camera is opened and no footage is bundled.
+
+```sh
+docker build -t v2x-dashboard .
+docker run --rm -p 127.0.0.1:7860:7860 v2x-dashboard
+```
+
+Visit http://127.0.0.1:7860/ and check http://127.0.0.1:7860/api/system/status. The default build is dashboard-only. To install the model runtime, use `docker build --build-arg INFERENCE=1 -t v2x-inference .` and mount a trusted local model and authorized video read-only. Set V2X_VIDEO_SOURCE and V2X_MODEL_PATH to their absolute paths inside the container. Keep the service private. No remote deployment or field readiness is implied.
+
+## CPU detector check
+
+With the inference requirements installed, run `python check_detector.py path/to/dog.jpg` on the [PyTorch sample image](https://github.com/pytorch/hub/blob/master/images/dog.jpg). The configured fallback is YOLOv8s. Its original COCO animal labels are preserved. A generic cat detection is not evidence of a tiger or leopard.
+
+In [one GitHub Actions run](https://github.com/AYUSHPALLAV1/V2X-Animal-Detection-System/actions/runs/51651676462) the default detector returned dog on three passes of the same image. The first pass took 311 ms, followed by 195 and 190 ms on that runner. A separate YOLOv8n run missed the image at the same threshold. Repeated timing of one image does not establish wildlife recall, accuracy or real-time alert performance.
